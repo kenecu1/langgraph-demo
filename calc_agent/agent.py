@@ -1,7 +1,8 @@
 import os
 from typing import Literal
 
-from langchain_core.messages import HumanMessage, ToolMessage
+from langchain_core.exceptions import ModelError, ModelNotFoundError
+from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
@@ -10,14 +11,17 @@ from langgraph.types import Command, interrupt
 from calc_agent.calc_tools import add, divide, multiply, subtract
 
 TOOLS = [add, subtract, multiply, divide]
+SYSTEM_PROMPT = "You are a calculator assistant. Always use the tools for arithmetic. Never calculate answers yourself."
+REJECTED = "The user rejected this tool call. Do not calculate the answer yourself. Tell the user it was not approved."
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 
-def build_graph(model, require_approval: bool):
+def build_graph(model, require_approval: bool, use_checkpointer: bool = True):
     """Build and compile the calculator agent graph, with or without a human approval step."""
 
     def llm(state: MessagesState):
         """Ask the model for the next message, letting it call the calculator tools."""
-        reply = model.bind_tools(TOOLS).invoke(state["messages"])
+        reply = model.bind_tools(TOOLS).invoke([SystemMessage(SYSTEM_PROMPT)] + state["messages"])
         return {"messages": [reply]}
 
     def route_after_llm(state: MessagesState) -> str:
@@ -34,7 +38,7 @@ def build_graph(model, require_approval: bool):
             return Command(goto="tools")
         if answer == "no":
             rejections = [
-                ToolMessage(content="The user rejected this tool call.", tool_call_id=call["id"])
+                ToolMessage(content=REJECTED, tool_call_id=call["id"])
                 for call in tool_calls
             ]
             return Command(goto="llm", update={"messages": rejections})
@@ -50,7 +54,9 @@ def build_graph(model, require_approval: bool):
     builder.add_edge(START, "llm")
     builder.add_conditional_edges("llm", route_after_llm, [tool_step, END])
     builder.add_edge("tools", "llm")
-    return builder.compile(checkpointer=InMemorySaver())
+    if use_checkpointer:
+        return builder.compile(checkpointer=InMemorySaver())
+    return builder.compile()
 
 
 def draw_graph() -> str:
@@ -84,6 +90,17 @@ def ask_yes_no(prompt: str) -> str:
         print("Please type yes or no.")
 
 
+def run_turn(graph, text: str, config: dict) -> str:
+    """Send one user message, ask yes/no for each approval pause, and return the final reply text."""
+    result = graph.invoke({"messages": [HumanMessage(content=text)]}, config)
+    while "__interrupt__" in result:
+        tool_calls = result["__interrupt__"][0].value
+        question = "\n".join(f"Run {describe_call(call)}? yes/no: " for call in tool_calls)
+        answer = ask_yes_no(question)
+        result = graph.invoke(Command(resume=answer), config)
+    return result["messages"][-1].text
+
+
 def main() -> None:
     """Chat with the Gemini calculator agent in the terminal, optionally asking before each tool call."""
     from dotenv import load_dotenv
@@ -91,20 +108,20 @@ def main() -> None:
 
     load_dotenv()
     require_approval = ask_yes_no("Approval on? yes/no: ") == "yes"
-    model = ChatGoogleGenerativeAI(model=os.environ.get("MODEL", "gemini-2.5-flash"))
+    model_name = os.environ.get("MODEL", DEFAULT_MODEL)
+    model = ChatGoogleGenerativeAI(model=model_name)
     graph = build_graph(model, require_approval=require_approval)
     config = {"configurable": {"thread_id": "cli"}}
     while True:
         text = input("> ")
         if text == "quit":
             break
-        result = graph.invoke({"messages": [HumanMessage(content=text)]}, config)
-        while "__interrupt__" in result:
-            tool_calls = result["__interrupt__"][0].value
-            question = "\n".join(f"Run {describe_call(call)}? yes/no: " for call in tool_calls)
-            answer = ask_yes_no(question)
-            result = graph.invoke(Command(resume=answer), config)
-        print(result["messages"][-1].content)
+        try:
+            print(run_turn(graph, text, config))
+        except ModelNotFoundError:
+            print(f"Gemini error: model '{model_name}' not found. Check MODEL in .env.")
+        except ModelError as error:
+            print(f"Gemini error: {error}")
 
 
 if __name__ == "__main__":

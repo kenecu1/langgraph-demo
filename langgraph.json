@@ -1,0 +1,8 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "calc_agent_approval": "./calc_agent/studio.py:calc_agent_approval",
+    "calc_agent_no_approval": "./calc_agent/studio.py:calc_agent_no_approval"
+  },
+  "env": ".env"
+}
