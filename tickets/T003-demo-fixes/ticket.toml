@@ -1,0 +1,6 @@
+# Set base to the commit that holds the approved spec and tests (git rev-parse HEAD).
+base = "fe7c538f20fea9b9668218a3581e35a781dea734"
+test_cmd = "/home/kenecu/dev/langgraph-demo/.venv/bin/python -m pytest"
+acceptance = ["tests/test_demo_fixes.py"]
+touches = ["calc_agent/agent.py", "pyproject.toml"]
+by_hand = false

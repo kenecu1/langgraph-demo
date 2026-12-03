@@ -3,7 +3,7 @@ name = "calc-agent"
 version = "0.1.0"
 description = "A LangGraph calculator agent with a human approval step before each tool call."
 requires-python = ">=3.11"
-dependencies = ["langgraph", "langchain-google-genai"]
+dependencies = ["langgraph", "langchain-google-genai", "python-dotenv"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
