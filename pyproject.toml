@@ -1,0 +1,13 @@
+[project]
+name = "calc-agent"
+version = "0.1.0"
+description = "A LangGraph calculator agent with a human approval step before each tool call."
+requires-python = ">=3.11"
+dependencies = ["langgraph", "langchain-google-genai"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
