@@ -4,10 +4,10 @@ from calc_agent.calc_tools import add, divide, multiply, subtract
 
 
 def test_ordinary_whole_numbers_give_expected_results():
-    assert add(2, 2) == 4
-    assert subtract(2, 2) == 0
-    assert multiply(2, 2) == 4
-    assert divide(2, 2) == 1
+    assert add(3, 4) == 7
+    assert subtract(10, 3) == 7
+    assert multiply(6, 7) == 42
+    assert divide(8, 2) == 4
 
 
 def test_divide_with_remainder_returns_true_division_not_floor():
