@@ -1,5 +1,5 @@
 # Set base to the commit that holds the approved spec and tests (git rev-parse HEAD).
-base = "SET-ME"
+base = "62c15c20c2ca773c868c4bb2f247d56f4d59c112"
 test_cmd = "/home/kenecu/dev/langgraph-demo/.venv/bin/python -m pytest"
 acceptance = ["tests/test_calc_tools.py"]
 touches = ["calc_agent/calc_tools.py"]
