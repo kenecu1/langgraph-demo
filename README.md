@@ -1,4 +1,4 @@
-<h1 align="center">LangGraph-demo</h1>
+<h1 align="center">langgraph-demo</h1>
 
 <p align="center">
   <b>A LangGraph calculator agent with a human approval step before each tool call.</b><br>
