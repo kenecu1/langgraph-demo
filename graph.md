@@ -1,0 +1,50 @@
+# Calculator agent graph
+
+## Approval on
+
+```mermaid
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	llm(llm)
+	tools(tools<hr/><small><em>__tools = add, subtract, multiply, divide</em></small>)
+	approval(approval)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> llm;
+	approval -.-> llm;
+	approval -.-> tools;
+	llm -.-> __end__;
+	llm -.-> approval;
+	tools --> llm;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+
+```
+
+## Approval off
+
+```mermaid
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	llm(llm)
+	tools(tools<hr/><small><em>__tools = add, subtract, multiply, divide</em></small>)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> llm;
+	llm -.-> __end__;
+	llm -.-> tools;
+	tools --> llm;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+
+```
