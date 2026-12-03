@@ -44,7 +44,7 @@ def build_graph(model, require_approval: bool):
 
     builder = StateGraph(MessagesState)
     builder.add_node("llm", llm)
-    builder.add_node("tools", ToolNode(TOOLS))
+    builder.add_node("tools", ToolNode(TOOLS, handle_tool_errors=True))
     if require_approval:
         builder.add_node("approval", approval)
     builder.add_edge(START, "llm")
@@ -75,14 +75,24 @@ def describe_call(call: dict) -> str:
     return f"{call['name']}({args})"
 
 
+def ask_yes_no(prompt: str) -> str:
+    """Keep asking the prompt until the user types yes or no, and return that answer."""
+    while True:
+        answer = input(prompt).lower()
+        if answer in ("yes", "no"):
+            return answer
+        print("Please type yes or no.")
+
+
 def main() -> None:
-    """Chat with the Gemini calculator agent in the terminal, asking before each tool call."""
+    """Chat with the Gemini calculator agent in the terminal, optionally asking before each tool call."""
     from dotenv import load_dotenv
     from langchain_google_genai import ChatGoogleGenerativeAI
 
     load_dotenv()
-    model = ChatGoogleGenerativeAI(model=os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"))
-    graph = build_graph(model, require_approval=True)
+    require_approval = ask_yes_no("Approval on? yes/no: ") == "yes"
+    model = ChatGoogleGenerativeAI(model=os.environ.get("MODEL", "gemini-2.5-flash"))
+    graph = build_graph(model, require_approval=require_approval)
     config = {"configurable": {"thread_id": "cli"}}
     while True:
         text = input("> ")
@@ -92,7 +102,7 @@ def main() -> None:
         while "__interrupt__" in result:
             tool_calls = result["__interrupt__"][0].value
             question = "\n".join(f"Run {describe_call(call)}? yes/no: " for call in tool_calls)
-            answer = input(question)
+            answer = ask_yes_no(question)
             result = graph.invoke(Command(resume=answer), config)
         print(result["messages"][-1].content)
 
