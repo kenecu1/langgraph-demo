@@ -83,7 +83,7 @@ def test_bad_approval_answer_asks_again_then_no_rejects_tool(monkeypatch, capsys
     assert "I was not allowed to add." in out
 
 
-@pytest.mark.parametrize("env_value, expected", [(None, "gemini-2.5-flash"), ("my-model", "my-model")])
+@pytest.mark.parametrize("env_value, expected", [(None, "gemini-3.5-flash-lite"), ("my-model", "my-model")])
 def test_model_name_comes_from_model_env_var_with_default(monkeypatch, env_value, expected):
     if env_value is None:
         monkeypatch.delenv("MODEL", raising=False)
